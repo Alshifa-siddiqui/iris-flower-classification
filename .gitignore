@@ -1,0 +1,16 @@
+# python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# virtual envs
+venv/
+.venv/
+
+# generated figures
+outputs/
+
+# OS junk
+.DS_Store
+Thumbs.db

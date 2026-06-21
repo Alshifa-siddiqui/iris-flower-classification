@@ -9,39 +9,56 @@ Steps:
 2. Preprocess the data (split & scale)
 3. Train the model
 4. Evaluate model performance
-5. Visualize results
+5. Visualize results (saved to outputs/ and shown if a GUI backend is available)
 """
 
 # ========================
 # IMPORT LIBRARIES
 # ========================
+import os
+
 import pandas as pd
 import seaborn as sns
+import matplotlib
 import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
+# Paths anchored to the project root so the script runs from anywhere
+# (repo root or src/), not just from inside src/.
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_PATH = os.path.join(BASE_DIR, "data", "iris.csv")
+OUTPUT_DIR = os.path.join(BASE_DIR, "outputs")
+
+
+def _is_interactive_backend():
+    return matplotlib.get_backend().lower() not in {"agg", "pdf", "ps", "svg", "template"}
+
 
 # ========================
 # MAIN FUNCTION
 # ========================
-def main():
+def main(show=True):
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
     # 1. Load Dataset
-    df = pd.read_csv("../data/iris.csv")  # Relative path for portability
+    df = pd.read_csv(DATA_PATH)
     print("Dataset Loaded Successfully!\n")
     print("First 5 rows of the dataset:")
     print(df.head(), "\n")
 
-    # 2. Visualize Dataset
+    # 2. Visualize Dataset (saved to outputs/pairplot.png)
     print("Generating pairplot for feature relationships...")
-    sns.pairplot(df, hue='species')
-    plt.show()
+    pair = sns.pairplot(df, hue="species")
+    pairplot_path = os.path.join(OUTPUT_DIR, "pairplot.png")
+    pair.savefig(pairplot_path)
+    print(f"Saved: {pairplot_path}")
 
     # 3. Split Features and Labels
-    X = df.drop('species', axis=1)
-    y = df['species']
+    X = df.drop("species", axis=1)
+    y = df["species"]
 
     # 4. Train-Test Split
     X_train, X_test, y_train, y_test = train_test_split(
@@ -66,16 +83,26 @@ def main():
     print("Classification Report:")
     print(classification_report(y_test, y_pred))
 
-    # 9. Confusion Matrix Visualization
+    # 9. Confusion Matrix Visualization (saved to outputs/confusion_matrix.png)
     cm = confusion_matrix(y_test, y_pred, labels=y.unique())
-    sns.heatmap(cm, annot=True, fmt='d',
-                xticklabels=y.unique(),
-                yticklabels=y.unique(),
-                cmap='Blues')
+    plt.figure()
+    sns.heatmap(
+        cm, annot=True, fmt="d",
+        xticklabels=y.unique(), yticklabels=y.unique(), cmap="Blues",
+    )
     plt.title("Confusion Matrix")
     plt.xlabel("Predicted")
     plt.ylabel("Actual")
-    plt.show()
+    cm_path = os.path.join(OUTPUT_DIR, "confusion_matrix.png")
+    plt.savefig(cm_path, bbox_inches="tight")
+    print(f"Saved: {cm_path}")
+
+    # Only pop up windows when a GUI backend is active (avoids blocking/headless
+    # crashes when run in CI or via a non-interactive backend).
+    if show and _is_interactive_backend():
+        plt.show()
+
+    return accuracy
 
 
 # ========================
